@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulasi Membaca dan Membuat Kurva</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#FFFFFF;--panel:#FFFFFF;--ink:#14231F;--mute:#5B6B66;--line:#CFD9D5;--d:#0B7A75;--s:#B8456B;--ok:#1E7F4F;--bad:#B3361F;--soft:#F0F5F3;--star:#E8A400;color-scheme:light}
+html{box-sizing:border-box;height:100%;background:#FFFFFF;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.4;font-size:15px;overflow:auto}
+#app{height:100vh;height:100dvh;min-height:640px;max-width:900px;max-height:860px;margin:0 auto;padding:8px 10px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
+.top{display:flex;gap:6px;align-items:center}
+.ttl{font-weight:800;font-size:16px;flex:1;min-width:0;line-height:1.15}
+.ttl small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.lv{padding:6px 9px;border:2px solid var(--line);background:var(--panel);border-radius:9px;font-weight:600;font-size:12px;white-space:nowrap}
+.lv.on.dd{border-color:var(--d);color:var(--d)}.lv.on.ss{border-color:var(--s);color:var(--s)}
+.sc{padding:6px 10px;border-radius:9px;background:var(--ink);color:var(--bg);font-weight:800;font-size:13px;white-space:nowrap}
+.gc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;min-height:0;position:relative}
+svg{position:absolute;left:6px;top:6px;width:calc(100% - 12px);height:calc(100% - 12px);display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.side{display:flex;flex-direction:column;gap:6px}
+.msg{margin:0;min-height:44px;padding:7px 10px;border-left:5px solid var(--line);background:var(--panel);border-radius:0 10px 10px 0;font-size:14px}
+.msg.ok{border-left-color:var(--ok)}.msg.no{border-left-color:var(--bad)}
+.row{display:flex;gap:8px}
+.b{padding:7px 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.gr{stroke:var(--line);stroke-width:1}.ax{stroke:var(--mute);stroke-width:1.5}
+.lbl{fill:var(--mute);font-size:11.5px;font-family:inherit}
+.curve{fill:none;stroke-width:4.5;stroke-linecap:round}
+.pill{cursor:grab}.pill rect{stroke:var(--ink);stroke-width:1.6}.pill text{font-size:11.5px;font-weight:700;fill:#14231F;font-family:inherit;pointer-events:none}
+.tray{fill:var(--soft)}
+.sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100% - 16px));max-height:64%;overflow:auto;background:var(--panel);border:2px solid var(--ink);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.28);z-index:10}
+.sheet[hidden]{display:none}
+.qq{margin:0 0 10px}.opts{display:flex;flex-direction:column;gap:7px}
+.opts button{text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.opts button.ok{border-color:var(--ok);color:var(--ok);font-weight:600}.opts button.no{border-color:var(--bad);color:var(--bad)}
+.fb{margin:10px 0 0;font-size:14px}.okt{color:var(--ok)}.not{color:var(--bad)}
+.go{margin-top:10px;padding:10px 16px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
+.stars{font-size:34px;letter-spacing:4px;color:var(--star);text-align:center}
+button:focus-visible{outline:3px solid var(--d);outline-offset:2px}
+@media (min-width:820px){#app{grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:14px}.top{grid-column:1/3}.side{justify-content:flex-start}.msg{font-size:15px;min-height:70px}}
+@media (max-height:560px){.ttl small{display:none}}
+#tiny{display:none;position:fixed;inset:0;z-index:50;background:#FFFFFF;align-items:center;justify-content:center;text-align:center;padding:10px;flex-direction:column;gap:8px;font-size:14px}
+#tiny.on{display:flex}
+#tiny a{display:inline-block;padding:9px 16px;border-radius:12px;background:var(--ink);color:#fff;font-weight:600;text-decoration:none}
+@media (max-width:540px){.top{flex-wrap:wrap}.ttl{flex-basis:100%}.ttl small{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="top"><div class="ttl">Membaca dan membuat kurva<small>Seret kartu ke titik potong yang tepat, atau ketuk kartu lalu ketuk titiknya.</small></div>
+<div class="lv on dd" id="lvD">1 Permintaan</div><div class="lv ss" id="lvS">2 Penawaran</div><div class="sc" id="sc" aria-live="polite">Skor 0</div></div>
+<div class="gc"><svg id="sv" viewBox="0 0 360 300" role="img" aria-label="Grid harga dan jumlah beras dengan kartu yang bisa diseret"></svg></div>
+<div class="side"><p class="msg" id="msg" aria-live="polite">Harga dibaca di sumbu tegak, jumlah di sumbu datar. Mulai dari kartu mana saja.</p>
+<div class="row"><button class="b" id="hint">Beri petunjuk</button><button class="b" id="again">Ulangi level</button></div></div>
+</div>
+<div id="tiny"><b>Kotak ini terlalu pendek untuk simulasi.</b><a id="opn" target="_blank" rel="noopener">Buka layar penuh di tab baru</a></div>
+<div class="sheet" id="sheet" hidden></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},NS="http://www.w3.org/2000/svg";
+var DATA={D:[[9,7],[12,5],[15,3],[18,1]],S:[[9,1],[12,3],[15,5],[18,7]]};
+var H=300,GB=176,TX=[95,265,95,265],TY=[228,228,266,266];
+var X=function(q){return 50+36.25*q},Y=function(p){return GB-(p-6)*((GB-14)/15)};
+var sv=$("sv"),sheet=$("sheet"),lvl="D",locked={D:[],S:[]},tries={},score=0,mist=0,drag=null,sel=null,curveDone={D:false,S:false};
+function fmt(p){return"Rp"+p+".000"}
+function el(n,a,p){var e=document.createElementNS(NS,n),k;for(k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function calcH(){
+ var gc=sv.parentNode,w=gc.clientWidth-12,h=gc.clientHeight-12;
+ if(w>50&&h>50)H=Math.max(300,Math.min(700,Math.round(360*h/w)));
+ GB=H-124;TY=[H-72,H-72,H-34,H-34];sv.setAttribute("viewBox","0 0 360 "+H);
+}
+function grid(){
+ var h="",i,p;
+ for(i=0;i<=8;i++)h+='<line class="gr" x1="'+X(i)+'" y1="14" x2="'+X(i)+'" y2="'+GB+'"/><text class="lbl" x="'+X(i)+'" y="'+(GB+14)+'" text-anchor="middle">'+i+'</text>';
+ for(p=6;p<=21;p+=3)h+='<line class="gr" x1="50" y1="'+Y(p)+'" x2="340" y2="'+Y(p)+'"/><text class="lbl" x="45" y="'+(Y(p)+4)+'" text-anchor="end">'+p+'rb</text>';
+ h+='<line class="ax" x1="50" y1="'+GB+'" x2="340" y2="'+GB+'"/><line class="ax" x1="50" y1="14" x2="50" y2="'+GB+'"/><text class="lbl" x="345" y="'+(GB+30)+'" text-anchor="end">Jumlah beras (kg)</text><text class="lbl" x="9" y="'+((14+GB)/2)+'" transform="rotate(-90 9 '+((14+GB)/2)+')" text-anchor="middle">Harga per kg (Rp)</text>';
+ h+='<rect class="tray" x="6" y="'+(H-92)+'" width="348" height="86" rx="12"/><path id="cD" class="curve" style="stroke:var(--d)" d=""/><path id="cS" class="curve" style="stroke:var(--s)" d=""/><g id="dots"></g><circle id="hn" r="14" fill="none" stroke="var(--ink)" stroke-width="2.5" opacity="0"/><g id="hit"></g><g id="pl"></g>';
+ sv.innerHTML=h;
+ for(i=0;i<=8;i++)for(p=6;p<=21;p+=3)(function(q,pp){var c=el("circle",{cx:X(q),cy:Y(pp),r:14,fill:"transparent"},$("hit"));c.style.cursor="pointer";c.addEventListener("click",function(){place(q,pp)})})(i,p);
+}
+function curveOf(k,f){var a=locked[k].slice().sort(function(x,y){return x[1]-y[1]});if(a.length<2)return"";var s=a[0],l=a[a.length-1];return"M"+X(s[1])+" "+Y(s[0])+" L"+(X(s[1])+(X(l[1])-X(s[1]))*f)+" "+(Y(s[0])+(Y(l[0])-Y(s[0]))*f)}
+function dots(){var d=$("dots");d.innerHTML="";["D","S"].forEach(function(k){locked[k].forEach(function(r){el("circle",{cx:X(r[1]),cy:Y(r[0]),r:7,fill:k==="D"?"var(--d)":"var(--s)"},d)})})}
+function start(k){
+ lvl=k;sel=null;tries={};calcH();grid();
+ $("lvD").className="lv dd"+(k==="D"?" on":"");$("lvS").className="lv ss"+(k==="S"?" on":"");
+ dots();$("cD").setAttribute("d",curveDone.D?curveOf("D",1):"");$("cS").setAttribute("d",curveDone.S?curveOf("S",1):"");
+ var order=DATA[k].slice().sort(function(){return Math.random()-.5}),n=0;
+ order.forEach(function(r){if(locked[k].some(function(x){return x[0]===r[0]}))return;mk(r,n++)});
+}
+function mk(r,i){
+ var g=el("g",{"class":"pill",transform:"translate("+TX[i]+","+TY[i]+")"},$("pl"));g.dd=r;g.home=[TX[i],TY[i]];
+ el("rect",{x:-55,y:-15,width:110,height:30,rx:15,fill:lvl==="D"?"#BFE9E5":"#F8CFDD"},g);
+ var t=el("text",{x:0,y:4.2,"text-anchor":"middle"},g);t.textContent=fmt(r[0])+" · "+r[1]+" kg";
+ g.addEventListener("pointerdown",function(e){if(drag)return;e.preventDefault();drag=g;g.s0=pt(e);g.moved=false;addEventListener("pointermove",onm);addEventListener("pointerup",onu);addEventListener("pointercancel",onc)});
+}
+function pt(e){try{var m=sv.getScreenCTM();if(m){var p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;var q=p.matrixTransform(m.inverse());return[q.x,q.y]}}catch(x){}
+ var r=sv.getBoundingClientRect();return[(e.clientX-r.left)*360/r.width,(e.clientY-r.top)*H/r.height]}
+function off(){removeEventListener("pointermove",onm);removeEventListener("pointerup",onu);removeEventListener("pointercancel",onc)}
+function onm(e){if(!drag)return;var p=pt(e);if(!drag.moved&&Math.hypot(p[0]-drag.s0[0],p[1]-drag.s0[1])<7)return;drag.moved=true;drag.pos=[p[0],p[1]-16];drag.setAttribute("transform","translate("+drag.pos[0]+","+drag.pos[1]+")")}
+function onu(){off();var g=drag;if(!g)return;drag=null;if(g.moved)attempt(g,g.pos,false);else pick(g)}
+function onc(){off();var g=drag;drag=null;if(g)back(g)}
+function say(t,c){var m=$("msg");m.textContent=t;m.className="msg "+(c||"")}
+function pick(g){
+ if(sel)sel.firstChild.setAttribute("stroke-width",1.6);
+ if(sel===g){sel=null;say("Kartu dilepas. Pilih kartu lagi atau seret langsung ke grid.","");return}
+ sel=g;g.firstChild.setAttribute("stroke-width",4);say("Kartu "+fmt(g.dd[0])+" · "+g.dd[1]+" kg dipilih. Sekarang ketuk titik potong garis yang tepat.","")}
+function place(q,p){
+ if(!sel){say("Pilih dulu satu kartu di bagian bawah, lalu ketuk titik potongnya. Atau seret kartunya ke grid.","");return}
+ var g=sel;g.pos=g.home;attempt(g,[X(q),Y(p)],true)}
+function tween(fn,ms,done){var t0=null;(function s(t){if(t0===null)t0=t;var k=Math.min(1,(t-t0)/ms);fn(1-Math.pow(1-k,3));if(k<1)requestAnimationFrame(s);else if(done)done()})(performance.now())}
+function back(g){var f=g.pos||g.home,h=g.home;tween(function(k){g.setAttribute("transform","translate("+(f[0]+(h[0]-f[0])*k)+","+(f[1]+(h[1]-f[1])*k)+")")},260)}
+function attempt(g,c,tap){
+ var r=g.dd,best=null,bd=1e9,q,p;
+ for(q=0;q<=8;q++)for(p=6;p<=21;p+=3){var d=Math.hypot(c[0]-X(q),c[1]-Y(p));if(d<bd){bd=d;best=[p,q]}}
+ if(bd>18){back(g);say("Taruh kartu tepat di titik potong garis, ya.","");return}
+ var key=r[0];tries[key]=tries[key]||0;
+ if(best[0]===r[0]&&best[1]===r[1]){
+  var pts=tries[key]===0?10:tries[key]===1?5:2;score+=pts;$("sc").textContent="Skor "+score;
+  g.remove();if(sel===g)sel=null;locked[lvl].push(r);dots();
+  var dot=$("dots").lastChild;tween(function(k){dot.setAttribute("r",7*(0.4+0.6*k)+3*Math.sin(Math.PI*k))},350);
+  say("Tepat! "+fmt(r[0])+" dan "+r[1]+" kg bertemu di titik ini. +"+pts+" poin.","ok");
+  if(locked[lvl].length===4)finish();
+ }else{
+  tries[key]++;mist++;
+  var why=best[0]!==r[0]&&best[1]!==r[1]?"Harga dan jumlahnya sama-sama belum pas.":best[0]!==r[0]?"Jumlahnya sudah pas, tapi harganya belum.":"Harganya sudah pas, tapi jumlahnya belum.";
+  say("Kurang tepat. "+why+" Cari garis "+r[0]+"rb di sumbu tegak dan angka "+r[1]+" di sumbu datar.","no");
+  if(!tap){g.pos=c;setTimeout(function(){back(g)},150)}
+ }
+}
+function finish(){
+ var k=lvl;curveDone[k]=true;var path=$(k==="D"?"cD":"cS");
+ tween(function(f){path.setAttribute("d",curveOf(k,f))},900,function(){setTimeout(function(){quiz(k==="D"?QA:QB,k)},350)});
+ say(k==="D"?"Kurva permintaan terbentuk: turun dari kiri atas ke kanan bawah.":"Kurva penawaran terbentuk: naik dari kiri bawah ke kanan atas.","ok");
+}
+var QA={q:"Pada kurva permintaan, jika harga turun, titik jumlah barang bergerak ke kanan atau ke kiri?",o:[["Ke kanan, jumlah yang diminta bertambah","Tepat! Harga turun, jumlah yang diminta naik, jadi titik bergerak ke kanan.",1],["Ke kiri, jumlah yang diminta berkurang","Kurang tepat, karena yang kamu gambar tadi menunjukkan sebaliknya: harga rendah berada di jumlah yang besar, yaitu di sebelah kanan.",0]]};
+var QB={q:"Mengapa kurva permintaan miring ke kanan bawah, sedangkan kurva penawaran miring ke kanan atas?",o:[["Harga naik membuat pembeli membeli lebih sedikit, tetapi penjual menjual lebih banyak","Tepat! Pembeli dan penjual bereaksi berlawanan terhadap kenaikan harga, jadi arah kurvanya berbeda.",1],["Pembeli dan penjual sama-sama ingin harga naik","Kurang tepat, karena keinginan itu tidak menentukan arah kurva. Yang menentukan adalah perubahan jumlah saat harga berubah, dan arahnya berbeda untuk pembeli dan penjual.",0],["Kurva permintaan memang selalu digambar terbalik","Kurang tepat, karena kurva permintaan tidak digambar terbalik. Ia miring ke bawah sebab jumlah yang diminta turun ketika harga naik.",0]]};
+function quiz(Q,k){
+ sheet.hidden=false;sheet.innerHTML='<p class="qq"><b>Pertanyaan jeda:</b> '+Q.q+'</p><div class="opts"></div><p class="fb" aria-live="polite"></p><div id="act"></div>';
+ var box=sheet.querySelector(".opts"),fb=sheet.querySelector(".fb"),got=false;
+ Q.o.forEach(function(o){var b=document.createElement("button");b.textContent=o[0];
+  b.onclick=function(){if(got)return;
+   if(o[2]){got=true;b.className="ok";fb.className="fb okt";fb.textContent=o[1];
+    var a=document.createElement("button");a.className="go";a.textContent=k==="D"?"Lanjut ke Level 2 →":"Lihat skor →";
+    a.onclick=function(){if(k==="D"){sheet.hidden=true;start("S");say("Level 2: sekarang gambar kurva penawaran. Harga naik, jumlah yang dijual juga naik.","")}else result()};
+    $("act").appendChild(a)}
+   else{b.className="no";fb.className="fb not";fb.textContent=o[1]}};
+  box.appendChild(b)});
+}
+function result(){
+ var st=mist<=2?3:mist<=5?2:1;sheet.hidden=false;
+ sheet.innerHTML='<div class="stars" aria-label="'+st+' bintang">'+"★".repeat(st)+"☆".repeat(3-st)+'</div><h2 style="margin:6px 0;text-align:center;font-size:20px">Skor akhir: '+score+' dari 80</h2><p style="margin:0 0 10px;text-align:center">Salah taruh: '+mist+' kali. '+(st===3?"Hebat, kamu sudah paham cara membaca kurva!":"Coba ulangi untuk mendapat bintang lebih banyak.")+'</p><div style="text-align:center"><button class="go" id="rep">Main lagi</button></div>';
+ $("rep").onclick=function(){location.reload()};
+}
+$("hint").onclick=function(){
+ var nx=DATA[lvl].filter(function(r){return!locked[lvl].some(function(x){return x[0]===r[0]})})[0];
+ if(!nx){say("Semua titik di level ini sudah terpasang.","");return}
+ var h=$("hn");h.setAttribute("cx",X(nx[1]));h.setAttribute("cy",Y(nx[0]));h.setAttribute("opacity",1);setTimeout(function(){h.setAttribute("opacity",0)},2200);
+ say("Lihat lingkaran di grid: itu tempat untuk kartu "+fmt(nx[0])+" · "+nx[1]+" kg.","")};
+$("again").onclick=function(){locked[lvl]=[];curveDone[lvl]=false;sheet.hidden=true;start(lvl);say("Level diulang. Seret kartu ke titik yang tepat.","")};
+start("D");
+var rt=null;addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){if(drag)return;var o=H;calcH();if(Math.abs(H-o)>=16){sel=null;start(lvl)}},200)});
+})();
+</script>
+<script>(function(){var t=document.getElementById("tiny"),a=document.getElementById("opn");a.href=location.href;function c(){t.className=innerHeight<280?"on":""}c();addEventListener("resize",c)})();</script>
+</body>
+</html>
